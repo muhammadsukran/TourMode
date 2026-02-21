@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Turnamen Mode</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- Database Club -->
+<script src="database.js"></script>
+
+<style>
+
+body{
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    text-align:center;
+    min-height:100vh;
+}
+
+/* NAV */
+.navbar-custom{
+    background:#000;
+    padding:12px;
+    border-radius:10px;
+}
+
+.navbar-custom a{
+    text-decoration:none;
+    margin:5px;
+}
+
+nav a{
+  color: white;
+  text-decoration: none;
+  margin: 0 15px;
+  font-weight: bold;
+}
+
+nav a.active{
+  color: #00c853;
+  border-bottom: 2px solid #00c853;
+}
+
+/* BRACKET */
+.bracket{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:90px;
+    padding:40px;
+    overflow-x:auto;
+}
+
+/* ROUND */
+.round{
+    display:flex;
+    flex-direction:column;
+    justify-content:space-around;
+    position:relative;
+}
+
+.round:nth-child(1){ gap:40px; }
+.round:nth-child(2){ gap:120px; }
+.round:nth-child(3){ gap:240px; }
+.round:nth-child(4){ gap:380px; }
+
+/* MATCH */
+.match{
+    position:relative;
+    background:rgba(255,255,255,0.05);
+    padding:12px;
+    border-radius:10px;
+    min-width:190px;
+    min-height:130px;
+}
+
+
+
+/* PLAYER */
+.player{
+    background:#222;
+    padding:6px;
+    border-radius:6px;
+    margin:4px 0;
+    cursor:pointer;
+    border:2px solid transparent;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    justify-content:center;
+}
+
+.player img{
+    width:28px;
+    height:28px;
+}
+
+.player:hover{
+    border:2px solid gold;
+}
+
+.win{
+    background:#1e7e34;
+    border-color:#28a745;
+}
+
+.lose{
+    background:#555;
+    opacity:0.4;
+}
+
+.disabled{
+    pointer-events:none;
+}
+
+/* VS */
+.vs{
+    font-size:12px;
+    color:orange;
+    margin:2px 0;
+}
+
+/* TROPHY */
+.center{
+    display:flex;
+    align-items:center;
+}
+
+.trophy{
+    width:100px;
+    filter:drop-shadow(0 0 12px gold);
+}
+
+/* RESET BTN */
+#resetBtn{
+    display:none;
+}
+/* ================= MOBILE RESPONSIVE ================= */
+@media (max-width: 768px){
+
+    body{
+        font-size:14px;
+    }
+
+    /* Navbar */
+    .navbar-custom{
+        display:flex;
+        flex-direction:column;
+        gap:8px;
+    }
+
+    .navbar-custom a{
+        width:100%;
+    }
+
+    /* Bracket Wrapper */
+    #bracketWrapper{
+        overflow-x:auto;
+        padding-bottom:20px;
+    }
+
+    /* Bracket Scroll */
+    .bracket{
+        min-width:900px; /* supaya bisa geser horizontal */
+        gap:50px;
+        padding:20px;
+    }
+
+    /* Round spacing */
+    .round:nth-child(1){ gap:25px; }
+    .round:nth-child(2){ gap:70px; }
+    .round:nth-child(3){ gap:140px; }
+    .round:nth-child(4){ gap:220px; }
+
+    /* Match box */
+    .match{
+        min-width:150px;
+        min-height:100px;
+        padding:8px;
+    }
+
+    /* Player */
+    .player{
+        font-size:12px;
+        padding:4px;
+        gap:4px;
+    }
+
+    .player img{
+        width:22px;
+        height:22px;
+    }
+
+    /* VS */
+    .vs{
+        font-size:10px;
+    }
+
+    /* Trophy */
+    .trophy{
+        width:70px;
+    }
+
+    /* Button */
+    button{
+        font-size:13px;
+        padding:6px 10px;
+    }
+
+}
+
+
+/* Extra kecil (HP kecil banget) */
+@media (max-width:480px){
+
+    .bracket{
+        min-width:750px;
+        gap:35px;
+    }
+
+    .match{
+        min-width:130px;
+    }
+
+    .player{
+        font-size:11px;
+    }
+
+    .trophy{
+        width:60px;
+    }
+
+}
+</style>
+</head>
+
+<body class="p-3">
+
+
+<!-- NAV -->
+<div class="navbar-custom mb-4">
+
+    <a href="index.html" class="btn btn-outline-warning ">
+        Gacha
+    </a>
+
+    <a href="turnamen.html" class="btn btn-success">
+        Turnamen
+    </a>
+
+</div>
+
+
+<!-- CONTROL -->
+<div class="mb-3">
+
+    <button class="btn btn-primary"
+    onclick="startTournament()">
+    Buat Turnamen
+    </button>
+
+    <button id="resetBtn"
+    class="btn btn-danger"
+    onclick="resetTournament()">
+    Hapus Bracket
+    </button>
+
+</div>
+
+
+<!-- BRACKET -->
+<div id="bracketWrapper" style="position:relative">
+
+    <svg id="linesSvg"
+    style="position:absolute;top:0;left:0;z-index:0"
+    width="100%" height="100%"></svg>
+
+    <div id="bracket" class="bracket"
+    style="position:relative;z-index:1"></div>
+
+</div>
+
+
+
+<script>
+
+// ================= DATA =================
+
+let players = [];
+let rounds = [];
+
+
+// ================= START =================
+
+async function startTournament(){
+
+    players = [];
+    rounds = [];
+
+    const { value: total } = await Swal.fire({
+        title:"Jumlah Player",
+        input:"number",
+        inputValue:"", 
+        inputAttributes:{
+            min:2,
+            step:2,
+            autocomplete:"off",
+            autocorrect:"off",
+            autocapitalize:"off",
+            spellcheck:"false"
+        }
+    });
+
+    if(!total || total < 2) return;
+
+    if(!isPowerOfTwo(total)){
+        Swal.fire("Gunakan 2,4,8,16,32...");
+        return;
+    }
+
+    for(let i=1;i<=total;i++){
+
+        const { value:name } = await Swal.fire({
+            title:"Nama Player "+i,
+            input:"text",
+            inputValue:"", // reset nilai awal
+            inputAttributes:{
+                autocomplete:"off",
+                autocorrect:"off",
+                autocapitalize:"off",
+                spellcheck:"false"
+            },
+            width: window.innerWidth < 600 ? '90%' : '400px'
+        });
+
+        if(!name) return;
+
+        let club = await gachaClub();
+
+            players.push({
+                name:name,
+                club:club
+            });
+
+    }
+
+    shuffle(players);
+
+    buildBracket();
+    saveTournament();
+
+    document.getElementById("resetBtn").style.display="inline-block";
+
+}
+
+
+// ================= GACHA CLUB =================
+
+async function gachaClub(){
+
+    return new Promise((resolve)=>{
+
+        let interval = null;
+        let current = null;
+
+        Swal.fire({
+
+            title: "Gacha Club",
+
+            html: `
+                <div id="gachaBox" style="min-height:160px">
+                    <h4>Loading...</h4>
+                </div>
+            `,
+
+            showConfirmButton:false,
+            allowOutsideClick:false,
+
+            didOpen:()=>{
+
+                let box = document.getElementById("gachaBox");
+
+                // Animasi acak multi liga
+                interval = setInterval(()=>{
+
+                    // Ambil 3 liga random
+                    let randomLeagues = shuffleArray([...database])
+                                        .slice(0,3);
+
+                    // Ambil 1 club dari tiap liga
+                    let candidates = randomLeagues.map(liga=>{
+
+                        return {
+                            league: liga.leagueName,
+                            team: liga.teams[
+                                Math.floor(
+                                    Math.random()*liga.teams.length
+                                )
+                            ]
+                        };
+
+                    });
+
+                    // Pilih salah satu kandidat
+                    let pick = candidates[
+                        Math.floor(Math.random()*candidates.length)
+                    ];
+
+                    current = pick;
+
+                    box.innerHTML = `
+                        <div>
+                            <small style="color:gold">
+                                ${pick.league}
+                            </small>
+
+                            <h4>${pick.team.name}</h4>
+
+                            <img src="${pick.team.logo}" width="85">
+                        </div>
+                    `;
+
+                },100);
+
+
+                // Stop setelah 2.5 detik
+                setTimeout(()=>{
+
+                    clearInterval(interval);
+
+
+                    // Ambil hasil final random lagi
+                    let finalLeague =
+                        database[
+                            Math.floor(Math.random()*database.length)
+                        ];
+
+                    let finalTeam =
+                        finalLeague.teams[
+                            Math.floor(
+                                Math.random()*finalLeague.teams.length
+                            )
+                        ];
+
+
+                    box.innerHTML = `
+                        <div>
+
+                            <small style="color:gold">
+                                ${finalLeague.leagueName}
+                            </small>
+
+                            <h4>${finalTeam.name}</h4>
+
+                            <img src="${finalTeam.logo}" width="95"><br><br>
+
+                            <button id="okBtn"
+                            class="btn btn-success m-1">
+                            OK
+                            </button>
+
+                            <button id="retryBtn"
+                            class="btn btn-warning m-1">
+                            Gacha Ulang
+                            </button>
+
+                        </div>
+                    `;
+
+
+                    // OK
+                    document.getElementById("okBtn").onclick = ()=>{
+
+                        Swal.close();
+
+                        resolve({
+                            name: finalTeam.name,
+                            logo: finalTeam.logo,
+                            league: finalLeague.leagueName
+                        });
+
+                    };
+
+
+                    // ULANG
+                    document.getElementById("retryBtn").onclick = ()=>{
+
+                        Swal.close();
+
+                        gachaClub().then(res=>{
+                            resolve(res);
+                        });
+
+                    };
+
+
+                },2500);
+
+            }
+
+        });
+
+    });
+
+}
+
+
+// Helper Shuffle
+function shuffleArray(arr){
+
+    for(let i=arr.length-1;i>0;i--){
+
+        let j = Math.floor(Math.random()*(i+1));
+
+        [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+
+    return arr;
+}
+
+
+// ================= BUILD =================
+
+function buildBracket(){
+
+    rounds = [];
+
+    let first = [];
+
+    for(let i=0;i<players.length;i+=2){
+
+        first.push([
+            players[i],
+            players[i+1],
+            null
+        ]);
+
+    }
+
+    rounds.push(first);
+
+    let count = first.length;
+
+    while(count > 1){
+
+        let r = [];
+
+        for(let i=0;i<count;i+=2){
+
+            r.push([null,null,null]);
+
+        }
+
+        rounds.push(r);
+
+        count = r.length;
+    }
+
+    render();
+
+}
+
+
+// ================= RENDER =================
+
+function render(){
+
+    let html = "";
+
+    rounds.forEach((round,r)=>{
+
+        html += `<div class="round">`;
+
+        round.forEach((match,m)=>{
+
+            let p1 = match[0];
+            let p2 = match[1];
+            let win = match[2];
+
+            html += `<div class="match">`;
+
+            html += playerBox(p1,win,r,m,0);
+
+            html += `<div class="vs">VS</div>`;
+
+            html += playerBox(p2,win,r,m,1);
+
+            html += `</div>`;
+
+        });
+
+        html += `</div>`;
+
+    });
+
+
+    html += `
+    <div class="center">
+        <img class="trophy"
+        src="https://r2.thesportsdb.com/images/media/league/trophy/ail5jn1660398415.png">
+    </div>
+    `;
+
+
+    document.getElementById("bracket").innerHTML = html;
+
+    setTimeout(drawLines,50);
+    }
+
+function drawLines(){
+
+    const svg = document.getElementById("linesSvg");
+    const bracket = document.getElementById("bracket");
+
+    svg.innerHTML = "";
+
+    const rect = bracket.getBoundingClientRect();
+
+    svg.setAttribute("width", rect.width);
+    svg.setAttribute("height", rect.height);
+
+
+    let roundsDOM =
+        document.querySelectorAll(".round");
+
+
+    roundsDOM.forEach((round,i)=>{
+
+        if(!roundsDOM[i+1]) return;
+
+        let matches =
+            round.querySelectorAll(".match");
+
+        let nextMatches =
+            roundsDOM[i+1].querySelectorAll(".match");
+
+
+        matches.forEach((match,idx)=>{
+
+            let next =
+                nextMatches[Math.floor(idx/2)];
+
+            if(!next) return;
+
+
+            let a = match.getBoundingClientRect();
+            let b = next.getBoundingClientRect();
+
+
+            let x1 = a.right - rect.left;
+            let y1 = a.top + a.height/2 - rect.top;
+
+            let x2 = b.left - rect.left;
+            let y2 = b.top + b.height/2 - rect.top;
+
+            let mid = x1 + (window.innerWidth < 768 ? 15 : 30);
+
+
+            // horizontal 1
+            svg.innerHTML += `
+            <line x1="${x1}" y1="${y1}"
+                  x2="${mid}" y2="${y1}"
+                  stroke="white" stroke-width="2"/>
+            `;
+
+            // vertical
+            svg.innerHTML += `
+            <line x1="${mid}" y1="${y1}"
+                  x2="${mid}" y2="${y2}"
+                  stroke="white" stroke-width="2"/>
+            `;
+
+            // horizontal 2
+            svg.innerHTML += `
+            <line x1="${mid}" y1="${y2}"
+                  x2="${x2}" y2="${y2}"
+                  stroke="white" stroke-width="2"/>
+            `;
+        });
+
+    });
+}
+
+// ================= PLAYER BOX =================
+
+function playerBox(p,win,r,m,pos){
+
+    if(!p) return `<div class="player disabled">---</div>`;
+
+    let cls = "player";
+
+    if(win){
+
+        if(win === p) cls += " win disabled";
+        else cls += " lose disabled";
+
+    }
+
+    return `
+    <div class="${cls}"
+    onclick="selectWinner(${r},${m},${pos})">
+
+        <img src="${p.club.logo}">
+        <span>${p.name}</span>
+
+    </div>
+    `;
+}
+
+
+// ================= SELECT =================
+
+async function selectWinner(r,m,pos){
+
+    let match = rounds[r][m];
+
+    if(match[2]) return;
+
+    let p = match[pos];
+
+    if(!p) return;
+
+    const res = await Swal.fire({
+        title:"Pilih Pemenang",
+        html:`
+            <h4>${p.name}</h4>
+            <img src="${p.club.logo}" width="70">
+        `,
+        showCancelButton:true,
+        confirmButtonText:"Menang"
+    });
+
+    if(!res.isConfirmed) return;
+
+    match[2] = p;
+
+
+    if(rounds[r+1]){
+
+        let nextMatch = Math.floor(m/2);
+        let nextPos   = m%2;
+
+        rounds[r+1][nextMatch][nextPos] = p;
+
+        render();
+
+    }else{
+
+        Swal.fire("🏆 JUARA: "+p.name);
+
+        render();
+        saveTournament();
+    }
+
+}
+
+
+// ================= RESET =================
+
+function resetTournament(){
+
+    Swal.fire({
+        title:"Reset Bracket?",
+        icon:"warning",
+        showCancelButton:true
+    }).then(res=>{
+
+        if(res.isConfirmed){
+
+            players = [];
+            rounds = [];
+
+            clearTournament();
+
+            document.getElementById("bracket").innerHTML = "";
+
+            document.getElementById("resetBtn").style.display="none";
+
+        }
+
+    });
+
+}
+
+
+// ================= TOOLS =================
+
+function shuffle(arr){
+
+    for(let i=arr.length-1;i>0;i--){
+
+        let j = Math.floor(Math.random()*(i+1));
+
+        [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+}
+
+function isPowerOfTwo(n){
+
+    return (n & (n-1)) === 0;
+}
+function checkOrientation(){
+
+    if(window.innerWidth < 768 && window.innerHeight > window.innerWidth){
+
+        Swal.fire({
+            toast:true,
+            position:"top",
+            icon:"info",
+            title:"Disarankan mode landscape untuk bracket",
+            showConfirmButton:false,
+            timer:2500
+        });
+
+    }
+}
+
+// ================= STORAGE =================
+
+function saveTournament(){
+
+    const data = {
+        players: players,
+        rounds: rounds
+    };
+
+    localStorage.setItem(
+        "tournamentData",
+        JSON.stringify(data)
+    );
+}
+
+function loadTournament(){
+
+    const data =
+        localStorage.getItem("tournamentData");
+
+    if(!data) return;
+
+    const parsed = JSON.parse(data);
+
+    players = parsed.players || [];
+    rounds  = parsed.rounds  || [];
+
+    if(players.length && rounds.length){
+
+        render();
+        document.getElementById("resetBtn").style.display =
+            "inline-block";
+    }
+}
+
+function clearTournament(){
+
+    localStorage.removeItem("tournamentData");
+}
+// ================= STORAGE =================
+
+function saveTournament(){
+
+    const data = {
+        players: players,
+        rounds: rounds
+    };
+
+    localStorage.setItem(
+        "tournamentData",
+        JSON.stringify(data)
+    );
+}
+
+function loadTournament(){
+
+    const data =
+        localStorage.getItem("tournamentData");
+
+    if(!data) return;
+
+    const parsed = JSON.parse(data);
+
+    players = parsed.players || [];
+    rounds  = parsed.rounds  || [];
+
+    if(players.length && rounds.length){
+
+        render();
+        document.getElementById("resetBtn").style.display =
+            "inline-block";
+    }
+}
+
+function clearTournament(){
+
+    localStorage.removeItem("tournamentData");
+}
+
+window.addEventListener("resize",checkOrientation);
+window.addEventListener("load",checkOrientation);
+window.addEventListener("resize",drawLines);
+window.addEventListener("load",()=>{
+
+    loadTournament();
+
+});
+</script>
+
+</body>
+</html>
