@@ -292,7 +292,7 @@ nav a.active{
 
 let players = [];
 let rounds = [];
-
+let usedClubs = new Set();
 
 // ================= START =================
 
@@ -359,22 +359,27 @@ async function startTournament(){
 
 
 // ================= GACHA CLUB =================
-
 async function gachaClub(){
 
     return new Promise((resolve)=>{
 
-        let interval = null;
+        let speed = 70;     // cepat awal
+        let slowing = false;
+        let stopped = false;
         let current = null;
+        let spinTimer = null;
 
         Swal.fire({
 
             title: "Gacha Club",
 
             html: `
-                <div id="gachaBox" style="min-height:160px">
-                    <h4>Loading...</h4>
-                </div>
+                <div id="gachaBox" style="min-height:160px"></div>
+
+                <button id="stopBtn"
+                class="btn btn-danger mt-2">
+                STOP
+                </button>
             `,
 
             showConfirmButton:false,
@@ -382,111 +387,152 @@ async function gachaClub(){
 
             didOpen:()=>{
 
-                let box = document.getElementById("gachaBox");
+                const box = document.getElementById("gachaBox");
+                const stopBtn = document.getElementById("stopBtn");
 
-                // Animasi acak multi liga
-                interval = setInterval(()=>{
 
-                    // Ambil 3 liga random
-                    let randomLeagues = shuffleArray([...database])
-                                        .slice(0,3);
 
-                    // Ambil 1 club dari tiap liga
-                    let candidates = randomLeagues.map(liga=>{
+                // ================= POOL CLUB =================
+                function getRandomClub(){
 
-                        return {
-                            league: liga.leagueName,
-                            team: liga.teams[
-                                Math.floor(
-                                    Math.random()*liga.teams.length
-                                )
-                            ]
-                        };
+                    let pool = [];
+
+                    database.forEach(liga=>{
+
+                        liga.teams.forEach(team=>{
+
+                            let key =
+                                liga.leagueName + "-" + team.name;
+
+                            if(!usedClubs.has(key)){
+
+                                pool.push({
+                                    league: liga.leagueName,
+                                    name: team.name,
+                                    logo: team.logo,
+                                    key:key
+                                });
+
+                            }
+
+                        });
 
                     });
 
-                    // Pilih salah satu kandidat
-                    let pick = candidates[
-                        Math.floor(Math.random()*candidates.length)
+                    // Kalau semua habis → reset otomatis
+                    if(pool.length === 0){
+                        usedClubs.clear();
+                        return getRandomClub();
+                    }
+
+                    return pool[
+                        Math.floor(Math.random()*pool.length)
                     ];
-
-                    current = pick;
-
-                    box.innerHTML = `
-                        <div>
-                            <small style="color:gold">
-                                ${pick.league}
-                            </small>
-
-                            <h4>${pick.team.name}</h4>
-
-                            <img src="${pick.team.logo}" width="85">
-                        </div>
-                    `;
-
-                },100);
+                }
 
 
-                // Stop setelah 2.5 detik
-                setTimeout(()=>{
 
-                    clearInterval(interval);
+                // ================= SPIN =================
+                function spin(){
 
+                spinTimer = setTimeout(()=>{
 
-                    // Ambil hasil final random lagi
-                    let finalLeague =
-                        database[
-                            Math.floor(Math.random()*database.length)
-                        ];
+                    if(stopped) return; // STOP TOTAL
 
-                    let finalTeam =
-                        finalLeague.teams[
-                            Math.floor(
-                                Math.random()*finalLeague.teams.length
-                            )
-                        ];
-
+                    current = getRandomClub();
 
                     box.innerHTML = `
-                        <div>
+                        <small style="color:gold">
+                            ${current.league}
+                        </small>
 
-                            <small style="color:gold">
-                                ${finalLeague.leagueName}
-                            </small>
+                        <h4>${current.name}</h4>
 
-                            <h4>${finalTeam.name}</h4>
-
-                            <img src="${finalTeam.logo}" width="95"><br><br>
-
-                            <button id="okBtn"
-                            class="btn btn-success m-1">
-                            OK
-                            </button>
-
-                            <button id="retryBtn"
-                            class="btn btn-warning m-1">
-                            Gacha Ulang
-                            </button>
-
-                        </div>
+                        <img src="${current.logo}" width="85">
                     `;
 
+                    spin();
 
-                    // OK
+                }, speed);
+
+            }
+
+                spin();
+
+
+
+                // ================= STOP =================
+                stopBtn.onclick = ()=>{
+
+                if(slowing) return;
+
+                slowing = true;
+
+                stopBtn.disabled = true;
+                stopBtn.style.display = "none";
+
+                let slow = setInterval(()=>{
+
+                    speed += 60;
+
+                    if(speed > 600){
+
+                        clearInterval(slow);
+
+                        stopped = true;
+
+                        // MATIKAN TIMER
+                        clearTimeout(spinTimer);
+
+                        showResult();
+
+                    }
+
+                },150);
+
+            };
+
+
+                // ================= HASIL =================
+                function showResult(){
+
+                box.innerHTML = `
+                    <div>
+
+                        <small style="color:gold">
+                            ${current.league}
+                        </small>
+
+                        <h4>${current.name}</h4>
+
+                        <img src="${current.logo}" width="95"><br><br>
+
+                        <button id="okBtn"
+                        class="btn btn-success m-1">
+                        OK
+                        </button>
+
+                        <button id="retryBtn"
+                        class="btn btn-warning m-1">
+                        Gacha Ulang
+                        </button>
+
+                    </div>
+                `;
+
+
+                    // OK → KUNCI CLUB
                     document.getElementById("okBtn").onclick = ()=>{
+
+                        usedClubs.add(current.key);
 
                         Swal.close();
 
-                        resolve({
-                            name: finalTeam.name,
-                            logo: finalTeam.logo,
-                            league: finalLeague.leagueName
-                        });
+                        resolve(current);
 
                     };
 
-
-                    // ULANG
+                    // ULANG → TIDAK DIKUNCI
                     document.getElementById("retryBtn").onclick = ()=>{
 
                         Swal.close();
@@ -497,8 +543,7 @@ async function gachaClub(){
 
                     };
 
-
-                },2500);
+                }
 
             }
 
@@ -773,6 +818,7 @@ function resetTournament(){
 
             players = [];
             rounds = [];
+            usedClubs.clear();
 
             clearTournament();
 
