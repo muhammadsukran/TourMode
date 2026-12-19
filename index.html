@@ -2,521 +2,70 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Gacha PES Ultimate</title>
-
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-<!-- DATABASE -->
-<script src="database.js"></script>
-
-<style>
-
-body{
-    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
-    color:white;
-    text-align:center;
-}
-
-/* HEADER */
-
-.navbar-custom{
-    background:#000;
-    padding:12px;
-    border-radius:10px;
-}
-
-.navbar-custom a{
-    text-decoration:none;
-    margin:5px;
-}
-
-/* GACHA BOX */
-
-.gacha-box{
-    height:260px;
-    border:3px solid gold;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    margin:25px auto;
-    background:rgba(255,255,255,0.1);
-    border-radius:15px;
-    transition:0.3s;
-    cursor:pointer;
-    max-width:500px;
-}
-
-.gacha-box:hover{
-    box-shadow:0 0 25px gold;
-    transform:scale(1.03);
-}
-
-img{
-    height:110px;
-}
-
-table img{
-    height:50px;
-}
-
-/* RESPONSIVE */
-
-@media (max-width:768px){
-
-    body{
-        font-size:14px;
-        padding:10px !important;
-    }
-
-    h2{font-size:20px;}
-    h4{font-size:16px;}
-
-    .gacha-box{
-        height:200px;
-        width:100%;
-    }
-
-    .gacha-box img{
-        height:80px;
-    }
-
-    table img{
-        height:35px;
-    }
-
-    .btn{
-        font-size:12px;
-        padding:4px 8px;
-    }
-}
-
-@media (max-width:480px){
-
-    h2{font-size:18px;}
-
-    .gacha-box{
-        height:180px;
-    }
-
-    .gacha-box img{
-        height:65px;
-    }
-
-    table img{
-        height:28px;
-    }
-}
-
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1222">
+<title>Gacha Klub · TourMode PES</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230b1222' stroke='%23c6f432' stroke-width='3'/%3E%3Cpath d='m16 10 5 3.5-2 6h-6l-2-6Z' fill='%23c6f432'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="gacha.js"></script>
 </head>
-
-
-<body class="p-4">
-
-
-<!-- HEADER -->
-<div class="navbar-custom mb-4">
-
-    <a href="index.html" class="btn btn-success">
-        Gacha
-    </a>
-
-    <a href="turnamen.html" class="btn btn-outline-warning">
-        Turnamen
-    </a>
-
-</div>
-
-
-<h2>Gacha PES Ultimate</h2>
-
-
-<!-- GACHA BOX -->
-<div class="gacha-box" id="gachaBox" onclick="klikGacha()">
-Klik Untuk Mulai Gacha
-</div>
-
-
-<hr>
-
-<h4>Hasil Gacha</h4>
-
-
-<div class="table-responsive">
-
-<table class="table table-dark table-bordered mt-3">
-
-<thead>
-<tr>
-    <th>Player</th>
-    <th>Liga</th>
-    <th>Club</th>
-    <th>Aksi</th>
-</tr>
-</thead>
-
-<tbody id="resultTable"></tbody>
-
-</table>
-</div>
-
-
-
-<script>
-
-// =======================
-// DATA
-// =======================
-
-let hasilGacha = [];
-let sedangGacha = false;
-
-// SIMPAN CLUB YANG SUDAH KELUAR
-let clubHistory = [];
-
-
-// =======================
-// KLIK BOX
-// =======================
-
-function klikGacha(){
-
-    if(sedangGacha) return;
-
-    if(!hasilGacha.length || hasilGacha[hasilGacha.length-1].club){
-
-        startGacha();
-
-    }else{
-
-        let index = hasilGacha.length - 1;
-        gachaClub(index);
-
-    }
-}
-
-
-// =======================
-// START
-// =======================
-
-async function startGacha(){
-
-    const { value: playerName } = await Swal.fire({
-        title:"Masukkan Nama Player",
-        input:"text",
-        inputValue:"",
-        inputAttributes:{
-            autocomplete:"off"
-        },
-        width: window.innerWidth < 600 ? "90%" : "400px",
-    });
-
-    if(!playerName) return;
-
-    let data = {
-        player: playerName,
-        league: null,
-        club: null
-    };
-
-    hasilGacha.push(data);
-
-    updateTable();
-
-    gachaLiga(data);
-}
-
-
-// =======================
-// GACHA LIGA
-// =======================
-
-function gachaLiga(data){
-
-    sedangGacha = true;
-
-    let box = document.getElementById("gachaBox");
-
-    let interval = setInterval(()=>{
-
-        let rand = database[
-            Math.floor(Math.random()*database.length)
-        ];
-
-        box.innerHTML = `
-            <div>
-                <h4>${rand.leagueName}</h4>
-                <img src="${rand.leagueLogo}">
-            </div>
-        `;
-
-    },100);
-
-
-    setTimeout(()=>{
-
-        clearInterval(interval);
-
-        let final = database[
-            Math.floor(Math.random()*database.length)
-        ];
-
-        data.league = {
-            name: final.leagueName,
-            logo: final.leagueLogo
-        };
-
-        data._teams = final.teams;
-
-        box.innerHTML = `
-            <div>
-                <h4>${final.leagueName}</h4>
-                <img src="${final.leagueLogo}">
-                <br>
-                <small>Klik untuk Club</small>
-            </div>
-        `;
-
-        updateTable();
-
-        sedangGacha = false;
-
-    },2500);
-}
-
-
-
-// =======================
-// GACHA CLUB
-// =======================
-
-function gachaClub(index){
-
-    sedangGacha = true;
-
-    let data = hasilGacha[index];
-    let teams = data._teams;
-
-    // Filter club yang belum keluar
-    let availableTeams = teams.filter(
-        t => !clubHistory.includes(t.name)
-    );
-
-    // Jika habis, reset history
-    if(availableTeams.length === 0){
-        clubHistory = [];
-        availableTeams = teams;
-    }
-
-    let box = document.getElementById("gachaBox");
-
-    let interval = setInterval(()=>{
-
-        let rand = availableTeams[
-            Math.floor(Math.random()*availableTeams.length)
-        ];
-
-        box.innerHTML = `
-            <div>
-                <h4>${rand.name}</h4>
-                <img src="${rand.logo}">
-            </div>
-        `;
-
-    },100);
-
-
-    setTimeout(()=>{
-
-        clearInterval(interval);
-
-        let final = availableTeams[
-            Math.floor(Math.random()*availableTeams.length)
-        ];
-
-        // Simpan history
-        clubHistory.push(final.name);
-
-        data.club = {
-            name: final.name,
-            logo: final.logo
-        };
-
-        delete data._teams;
-
-        box.innerHTML = `
-            <div>
-                <h4>${final.name}</h4>
-                <img src="${final.logo}">
-                <br>
-                <small>Klik untuk Player Baru</small>
-            </div>
-        `;
-
-        updateTable();
-
-        sedangGacha = false;
-
-    },2500);
-}
-
-
-
-// =======================
-// UPDATE TABLE
-// =======================
-
-function updateTable(){
-
-    let table = document.getElementById("resultTable");
-
-    table.innerHTML = "";
-
-    hasilGacha.forEach((item,i)=>{
-
-        table.innerHTML += `
-
-        <tr>
-
-            <td>${item.player}</td>
-
-            <td>
-              ${item.league ?
-              `<img src="${item.league.logo}"><br>${item.league.name}` : "-"}
-            </td>
-
-            <td>
-              ${item.club ?
-              `<img src="${item.club.logo}"><br>${item.club.name}` : "-"}
-            </td>
-
-            <td>
-
-                <button class="btn btn-danger btn-sm"
-                onclick="hapus(${i})">
-                Hapus
-                </button>
-
-                <button class="btn btn-primary btn-sm"
-                onclick="ulang(${i})">
-                Ulang
-                </button>
-
-            </td>
-
-        </tr>
-
-        `;
-    });
-
-}
-
-
-
-// =======================
-// HAPUS
-// =======================
-
-function hapus(i){
-
-    Swal.fire({
-        title:"Hapus Player?",
-        icon:"warning",
-        showCancelButton:true
-    }).then(res=>{
-
-        if(res.isConfirmed){
-
-            let data = hasilGacha[i];
-
-            // Kembalikan club ke pool
-            if(data.club){
-                clubHistory = clubHistory.filter(
-                    c => c !== data.club.name
-                );
-            }
-
-            hasilGacha.splice(i,1);
-
-            updateTable();
-
-        }
-
-    });
-
-}
-
-
-
-// =======================
-// ULANG
-// =======================
-
-function ulang(i){
-
-    let data = hasilGacha[i];
-
-    Swal.fire({
-        title:"Gacha Ulang?",
-        showCancelButton:true,
-        confirmButtonText:"Full",
-        cancelButtonText:"Club"
-    }).then(res=>{
-
-        // ===== FULL RESET =====
-        if(res.isConfirmed){
-
-            if(data.club){
-                clubHistory = clubHistory.filter(
-                    c => c !== data.club.name
-                );
-            }
-
-            data.league = null;
-            data.club = null;
-
-            updateTable();
-
-            gachaLiga(data);
-
-        }
-
-        // ===== CLUB ONLY =====
-        else{
-
-            if(!data.league){
-                Swal.fire("Belum ada liga!");
-                return;
-            }
-
-            if(data.club){
-                clubHistory = clubHistory.filter(
-                    c => c !== data.club.name
-                );
-            }
-
-            let liga = database.find(
-                l => l.leagueName === data.league.name
-            );
-
-            data.club = null;
-            data._teams = liga.teams;
-
-            updateTable();
-
-            gachaClub(i);
-
-        }
-
-    });
-
-}
-
-</script>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">Tour<b>Mode</b></a>
+  <nav class="tabs" aria-label="Menu utama">
+    <a href="index.html" aria-current="page"><i class="pill" aria-hidden="true"></i>Gacha</a>
+    <a href="turnamen.html">Turnamen</a>
+  </nav>
+</header>
+
+<main>
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Matchday draw</p>
+      <h1>Gacha Klub</h1>
+      <p class="lede">Tulis nama player, putar liga, lalu putar klub. Klub yang sudah keluar tidak akan muncul lagi di liga yang sama.</p>
+    </div>
+  </div>
+
+  <section class="stage panel" aria-labelledby="stageTitle">
+    <div class="stage-head">
+      <h2 id="stageTitle" class="visually-hidden">Mesin gacha</h2>
+      <ol class="steps" id="steps">
+        <li data-step="league">Liga</li>
+        <li data-step="club">Klub</li>
+      </ol>
+      <p class="now-playing" id="nowPlaying" aria-live="polite"></p>
+    </div>
+
+    <div class="reel" id="reel" aria-hidden="true"><div class="reel-strip"></div></div>
+
+    <div class="stage-foot">
+      <form class="entry" id="entry" autocomplete="off">
+        <label class="visually-hidden" for="playerName">Nama player</label>
+        <input class="field" id="playerName" name="player" placeholder="Nama player, mis. Rizky" required maxlength="24" enterkeyhint="go">
+        <button class="btn primary lg" id="drawBtn">Gacha Liga</button>
+      </form>
+      <button class="btn primary lg" id="clubBtn" type="button" hidden>Putar Klub</button>
+      <p class="visually-hidden" id="announce" aria-live="assertive"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="resultsTitle">
+    <div class="results-head">
+      <h2 id="resultsTitle">Hasil Gacha <span class="count" id="count"></span></h2>
+      <button class="btn danger sm" id="clearAll" type="button" hidden>Hapus Semua</button>
+    </div>
+    <ol class="cards" id="cards"></ol>
+    <div class="empty" id="empty">
+      <p class="big">Belum ada skuad</p>
+      <p>Hasil gacha tiap player muncul di sini dan tetap tersimpan walau halaman ditutup.</p>
+    </div>
+  </section>
+</main>
 
 </body>
 </html>
