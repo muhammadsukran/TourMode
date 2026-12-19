@@ -1,7 +1,7 @@
 [build]
 publish = "."
 
-[[redirects]]
-from = "/*"
-to = "/index.html"
-status = 200
+[[headers]]
+for = "/*.js"
+  [headers.values]
+  Cache-Control = "public, max-age=0, must-revalidate"
