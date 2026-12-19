@@ -1,4 +1,4 @@
-const database = [
+export default [
 
 /* ================= PREMIER LEAGUE ================= */
 {
@@ -95,7 +95,7 @@ teams:[
 {name:"Bochum",logo:"https://crests.football-data.org/36.png"},
 {name:"Borussia Dortmund",logo:"https://crests.football-data.org/4.png"},
 {name:"Borussia Monchengladbach",logo:"https://crests.football-data.org/18.png"},
-{name:"Darmstadt",logo:"https://crests.football-data.org/44.png"},
+{name:"Darmstadt",logo:"https://crests.football-data.org/55.png"},
 {name:"Eintracht Frankfurt",logo:"https://crests.football-data.org/19.png"},
 {name:"Freiburg",logo:"https://crests.football-data.org/17.png"},
 {name:"Heidenheim",logo:"https://crests.football-data.org/44.png"},
@@ -118,7 +118,7 @@ teams:[
 {name:"Brest",logo:"https://crests.football-data.org/512.png"},
 {name:"Clermont",logo:"https://crests.football-data.org/583.png"},
 {name:"Lille",logo:"https://crests.football-data.org/521.png"},
-{name:"Lorient",logo:"https://crests.football-data.org/529.png"},
+{name:"Lorient",logo:"https://crests.football-data.org/525.png"},
 {name:"Lyon",logo:"https://crests.football-data.org/523.png"},
 {name:"Marseille",logo:"https://crests.football-data.org/516.png"},
 {name:"Metz",logo:"https://crests.football-data.org/545.png"},
@@ -358,4 +358,3 @@ teams:[
 ]
 }
 ];
-window.database = database;
